@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}SkillLoop — Learn Something New. Teach Something You Know.{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="hero-grid">
+    <div>
+      <h1 class="hero-title">
+        Learn Something New. Teach Something You Know. Grow Together.
+      </h1>
+      <p class="hero-lead">
+        SkillLoop is a peer-to-peer skill exchange platform built for college students.
+        Trade Python for PCB Design, CAD for UI/UX, or Embedded C for Machine Learning—no fees,
+        no cold messages, and full privacy until you accept an exchange.
+      </p>
+
+      <div class="hero-cta-row">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Open Dashboard</a>
+          <a href="{{ url_for('main.profile') }}" class="btn btn-secondary">Edit My Profile</a>
+        {% else %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Join With Campus Email</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Sign In</a>
+        {% endif %}
+      </div>
+
+      <div class="meta-line">
+        <span>Zero paid APIs</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>Reciprocal ML matching</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>Contact hidden until accepted</span>
+      </div>
+    </div>
+
+    <aside class="hero-panel" aria-label="Sample Reciprocal Skill Swap">
+      <div>
+        <div class="meta-line" style="margin-bottom: 10px;">
+          <span>Reciprocal Barter Example</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="status-label status-verified">Mutual Fit</span>
+        </div>
+        <h2 style="font-size: 1.25rem; margin-bottom: 10px;">
+          CSE &amp; ECE Cross-Department Exchange
+        </h2>
+        <p style="color: var(--text-secondary); font-size: 0.92rem;">
+          Instead of one-way tutoring, SkillLoop prioritizes pairs where both students
+          teach what the other wants to learn and share weekly availability.
+        </p>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-hairline); padding-top: 16px;">
+        <div class="skill-row">
+          <div>
+            <div class="skill-name">You teach Python</div>
+            <div class="meta-line"><span>CSE</span><span class="meta-sep">·</span><span>Intermediate</span></div>
+          </div>
+          <span class="status-label status-verified">Match</span>
+        </div>
+        <div class="skill-row">
+          <div>
+            <div class="skill-name">Peer teaches PCB Design</div>
+            <div class="meta-line"><span>ECE</span><span class="meta-sep">·</span><span>Advanced</span></div>
+          </div>
+          <span class="status-label status-verified">Saturday Evenings</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-value tabular-nums">{{ total_students }}</div>
+      <div class="kpi-label">Active student profiles across 5 departments</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-value tabular-nums">{{ total_skills }}</div>
+      <div class="kpi-label">Offered and wanted skills indexed for matching</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-value tabular-nums">{{ total_exchanges }}</div>
+      <div class="kpi-label">Accepted and completed peer learning sessions</div>
+    </div>
+  </div>
+</section>
+
+<section id="how-it-works" class="section-block">
+  <h2 class="section-heading">How SkillLoop Works</h2>
+  <p class="section-subheading">
+    Built around interpretable machine learning and mutual respect for student time and privacy.
+  </p>
+
+  <div class="grid-3">
+    <article class="card">
+      <div class="meta-line" style="margin-bottom: 8px;"><span>01. Profile &amp; Skills</span></div>
+      <h3 class="card-title">Share what you know and want</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0;">
+        List your offered skills with proficiency levels, add skills you want to learn,
+        and pick weekly time slots that fit your semester schedule.
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="meta-line" style="margin-bottom: 8px;"><span>02. Reciprocal Matching</span></div>
+      <h3 class="card-title">Explainable AI compatibility</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0;">
+        Our TF-IDF cosine similarity engine scores two-way skill fit, availability overlap,
+        and department diversity—showing you exactly why each peer matched.
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="meta-line" style="margin-bottom: 8px;"><span>03. Safe Exchange</span></div>
+      <h3 class="card-title">Connect only when both agree</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0;">
+        Emails remain private while browsing. Contact details are revealed only after an
+        exchange request is mutually accepted.
+      </p>
+    </article>
+  </div>
+</section>
+
+<section id="departments" class="section-block">
+  <h2 class="section-heading">Cross-Department Skill Community</h2>
+  <p class="section-subheading">
+    Students from five engineering branches collaborate across hardware, software, CAD, and analytics.
+  </p>
+
+  <div class="grid-3">
+    <div class="card">
+      <h3 class="card-title">CSE &amp; ISE</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0;">
+        Python, ReactJS, Machine Learning, Data Structures, Flask APIs, and UI/UX Design.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="card-title">ECE</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0;">
+        Embedded C, Arduino Prototyping, PCB Design, Verilog HDL, IoT Sensors, and MATLAB.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Mechanical &amp; Civil</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0;">
+        SolidWorks, AutoCAD, STAAD Pro, ANSYS Simulation, Revit BIM, and 3D Printing.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="section-block">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Privacy &amp; Data Control by Design</h2>
+        <p class="card-subtitle">
+          Minimal data collection, explicit registration consent, and instant account deletion.
+        </p>
+      </div>
+      {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-teal btn-sm">Create Account</a>
+      {% endif %}
+    </div>
+    <div class="grid-3">
+      <div>
+        <h3 style="font-size: 0.98rem; margin-bottom: 6px;">Verified Domain Gate</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;">
+          Only authenticated users from the configured email domain can view student profiles.
+        </p>
+      </div>
+      <div>
+        <h3 style="font-size: 0.98rem; margin-bottom: 6px;">Masked Contact Info</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;">
+          Your email stays hidden in discovery views until an exchange request is accepted.
+        </p>
+      </div>
+      <div>
+        <h3 style="font-size: 0.98rem; margin-bottom: 6px;">Delete Anytime</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;">
+          One click permanently erases your account, skills, requests, and moderation records.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

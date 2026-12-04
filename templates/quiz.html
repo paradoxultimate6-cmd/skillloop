@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Skill Verification Quizzes — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">Skill Verification Quizzes</h1>
+    <p style="color: var(--text-secondary); margin: 0;">
+      Score at least <strong>{{ passing_score }}/5</strong> on a 5-question starter quiz to upgrade matching offered skills from Self-Reported to Verified.
+    </p>
+  </div>
+  <a href="{{ url_for('main.progress_page') }}" class="btn btn-secondary btn-sm">View Progress &amp; Badges</a>
+</div>
+
+<div class="grid-3" style="margin-bottom: 28px;">
+  {% for q in quizzes %}
+    <article class="card">
+      <h2 class="card-title" style="margin-bottom: 6px;">{{ q.title }}</h2>
+      <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 14px;">
+        {{ q.description }}
+      </p>
+      <div class="meta-line" style="margin-bottom: 14px;">
+        <span>5 MCQs</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>Pass &ge; {{ passing_score }}/5</span>
+      </div>
+      <a href="{{ url_for('main.take_quiz', slug=q.slug) }}" class="btn {{ 'btn-primary' if active_quiz and active_quiz.slug == q.slug else 'btn-secondary' }} btn-sm">
+        {{ 'Taking Now' if active_quiz and active_quiz.slug == q.slug else 'Start Quiz' }}
+      </a>
+    </article>
+  {% endfor %}
+</div>
+
+{% if active_quiz %}
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ active_quiz.title }} — Starter Verification Quiz</h2>
+        <p class="card-subtitle">Answer all 5 multiple-choice questions and submit to grade immediately.</p>
+      </div>
+    </div>
+
+    {% if result %}
+      <div class="flash-alert {{ 'flash-success' if result.passed else 'flash-warning' }}" style="margin-bottom: 20px;">
+        <div>
+          <strong>Score: {{ result.score }} / {{ result.total }}</strong>
+          {% if result.passed %}
+            — Passed!
+            {% if verified_names %}
+              Verified on your profile: {{ verified_names|join(', ') }}.
+            {% else %}
+              Add {{ active_quiz.title }} to your offered skills to display the Verified badge.
+            {% endif %}
+          {% else %}
+            — You need at least {{ passing_score }}/5 to earn the Verified badge. Your skill remains Self-Reported.
+          {% endif %}
+        </div>
+      </div>
+
+      <ul class="skill-list" style="margin-bottom: 20px;">
+        {% for item in result.question_results %}
+          <li class="skill-row">
+            <div>
+              <div class="skill-name">{{ loop.index }}. {{ item.prompt }}</div>
+              <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                Correct answer: {{ item.correct_text }}
+              </div>
+            </div>
+            <span class="status-label {{ 'status-verified' if item.is_correct else 'status-self' }}">
+              {{ 'Correct' if item.is_correct else 'Incorrect' }}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+      <a href="{{ url_for('main.take_quiz', slug=active_quiz.slug) }}" class="btn btn-secondary btn-sm">Retake Quiz</a>
+    {% else %}
+      <form method="post" action="{{ url_for('main.take_quiz', slug=active_quiz.slug) }}" data-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        {% for question in active_quiz.questions %}
+          {% set q_idx = loop.index0 %}
+          <fieldset style="border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px;">
+            <legend style="font-weight: 600; padding: 0 6px;">{{ loop.index }}. {{ question.prompt }}</legend>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+              {% for opt in question.options %}
+                <label class="checkbox-row">
+                  <input type="radio" name="q_{{ q_idx }}" value="{{ loop.index0 }}" required />
+                  <span>{{ opt }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-teal">Submit Quiz for Verification</button>
+      </form>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

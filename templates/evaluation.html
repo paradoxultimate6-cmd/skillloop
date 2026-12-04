@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Offline ML Evaluation — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">Offline ML Evaluation &amp; Ablation Study</h1>
+    <p style="color: var(--text-secondary); margin: 0;">
+      Comparing the simple skill-overlap baseline against our TF-IDF reciprocal model and single-factor ablations.
+    </p>
+  </div>
+  <a href="{{ url_for('main.matches') }}" class="btn btn-secondary btn-sm">&larr; Back to AI Matches</a>
+</div>
+
+<div class="flash-alert flash-warning" role="note" style="margin-bottom: 24px;">
+  <div>
+    <strong>Scientific Integrity Notice:</strong> {{ eval_data.disclaimer }}
+  </div>
+</div>
+
+<section class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Comparison Table (K={{ eval_data.k }})</h2>
+      <p class="card-subtitle">Higher Precision@K, Recall@K, and NDCG@K indicate stronger top-ranked reciprocal matches.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Model / Ablation Variant</th>
+          <th class="num-col">Precision@{{ eval_data.k }}</th>
+          <th class="num-col">Recall@{{ eval_data.k }}</th>
+          <th class="num-col">NDCG@{{ eval_data.k }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in eval_data.rows %}
+          <tr>
+            <td><strong>{{ row.model }}</strong></td>
+            <td class="num-col tabular-nums">{{ "%.4f"|format(row.precision_at_k) }}</td>
+            <td class="num-col tabular-nums">{{ "%.4f"|format(row.recall_at_k) }}</td>
+            <td class="num-col tabular-nums">{{ "%.4f"|format(row.ndcg_at_k) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Grouped Bar Chart</h2>
+      <p class="card-subtitle">Interactive Plotly visualization (also exported to <code>static/eval_chart.html</code>).</p>
+    </div>
+  </div>
+  <div>{{ eval_data.chart_div|safe }}</div>
+</section>
+{% endblock %}

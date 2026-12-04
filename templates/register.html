@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Create Account — SkillLoop{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h1 class="card-title" style="font-size: 1.45rem;">Create Your SkillLoop Account</h1>
+        <p class="card-subtitle">
+          Restricted to <strong>@{{ allowed_domain }}</strong> email addresses.
+        </p>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.register') }}" data-loading-form novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.full_name.label(class="form-label") }}
+        {{ form.full_name(class="form-control", placeholder="e.g. Ananya Sharma") }}
+        {% for error in form.full_name.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control", placeholder="yourname@" + allowed_domain) }}
+        <div class="form-hint">Must end with @{{ allowed_domain }}</div>
+        {% for error in form.email.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          {{ form.department.label(class="form-label") }}
+          {{ form.department(class="form-control") }}
+          {% for error in form.department.errors %}
+            <div class="field-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.semester.label(class="form-label") }}
+          {{ form.semester(class="form-control") }}
+          {% for error in form.semester.errors %}
+            <div class="field-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control", placeholder="Minimum 6 characters") }}
+        {% for error in form.password.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.confirm_password.label(class="form-label") }}
+        {{ form.confirm_password(class="form-control", placeholder="Re-enter your password") }}
+        {% for error in form.confirm_password.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-row">
+          {{ form.consent_given() }}
+          <span>{{ form.consent_given.label.text }}</span>
+        </label>
+        {% for error in form.consent_given.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">
+        Create Account
+      </button>
+    </form>
+
+    <p style="margin-top: 18px; margin-bottom: 0; text-align: center; font-size: 0.9rem; color: var(--text-secondary);">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

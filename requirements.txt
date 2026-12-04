@@ -1,0 +1,21 @@
+# SkillLoop Python Dependencies (100% Free & Open-Source, Zero Paid APIs)
+
+# Web framework, ORM, authentication, and CSRF protection
+Flask>=3.0.0
+Flask-SQLAlchemy>=3.1.1
+Flask-Login>=0.6.3
+Flask-WTF>=1.2.1
+WTForms>=3.1.2
+Werkzeug>=3.0.1
+
+# Machine Learning (TF-IDF vectorization, cosine similarity, metrics)
+scikit-learn>=1.4.0
+pandas>=2.2.0
+numpy>=1.26.4
+
+# Interactive Charts & Graph Algorithms
+plotly>=5.20.0
+networkx>=3.3
+
+# Automated Testing
+pytest>=8.1.0

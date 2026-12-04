@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Skill Marketplace — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">Skill Marketplace</h1>
+    <p style="color: var(--text-secondary); margin: 0;">
+      Browse peer skills across departments. Contact emails remain private until an exchange request is mutually accepted.
+    </p>
+  </div>
+  <a href="{{ url_for('main.matches') }}" class="btn btn-teal btn-sm">See AI Reciprocal Matches</a>
+</div>
+
+<section class="card" style="margin-bottom: 24px;">
+  <form method="get" action="{{ url_for('main.marketplace') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: end;">
+    <div>
+      <label class="form-label" for="search-q">Keyword or Peer</label>
+      <input
+        id="search-q"
+        type="text"
+        name="q"
+        value="{{ keyword }}"
+        class="form-control"
+        placeholder="e.g. Python, AutoCAD"
+      />
+    </div>
+
+    <div>
+      <label class="form-label" for="mkt-dept">Department</label>
+      <select id="mkt-dept" name="department" class="form-control">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if department_filter == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label class="form-label" for="mkt-prof">Proficiency</label>
+      <select id="mkt-prof" name="proficiency" class="form-control">
+        <option value="">Any Level</option>
+        {% for prof in proficiencies %}
+          <option value="{{ prof }}" {% if proficiency_filter == prof %}selected{% endif %}>{{ prof }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="padding-bottom: 10px;">
+      <label class="checkbox-row">
+        <input type="checkbox" name="verified_only" value="1" {% if verified_only %}checked{% endif %} />
+        <span><strong>Verified skills only</strong></span>
+      </label>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      <button type="submit" class="btn btn-primary" style="flex: 1;">Filter</button>
+      <a href="{{ url_for('main.marketplace') }}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</section>
+
+{% if listings %}
+  <div class="grid-3">
+    {% for skill in listings %}
+      {% set owner = skill.user %}
+      <article class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+        <div>
+          <div class="meta-line" style="margin-bottom: 8px;">
+            <span>{{ owner.department }}</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>Sem {{ owner.semester }}</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span class="status-label {{ 'status-verified' if skill.is_verified else 'status-self' }}">
+              {{ skill.verification_label }}
+            </span>
+          </div>
+
+          <h2 class="card-title" style="font-size: 1.18rem; margin-bottom: 4px;">{{ skill.skill_name }}</h2>
+          <div class="meta-line" style="margin-bottom: 10px;">
+            <span>Mentor: <a href="{{ url_for('main.view_student_profile', user_id=owner.id) }}">{{ owner.full_name }}</a></span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>{{ skill.proficiency }}</span>
+          </div>
+
+          <p style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 10px;">
+            {{ owner.bio or "Peer mentor available for skill swap sessions." }}
+          </p>
+
+          <div style="font-size: 0.82rem; color: var(--text-muted);">
+            <strong>Availability:</strong>
+            {% set slots = owner.get_availability() %}
+            {{ slots[:2]|join(', ') if slots else "Flexible" }}
+          </div>
+        </div>
+
+        <form method="post" action="{{ url_for('main.send_request') }}" style="padding-top: 12px; border-top: 1px solid var(--border-hairline);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="receiver_id" value="{{ owner.id }}" />
+          <input type="hidden" name="wanted_skill" value="{{ skill.skill_name }}" />
+
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 0.8rem;" for="offer-{{ skill.id }}">Skill You Offer in Return</label>
+            {% if my_offers %}
+              <select id="offer-{{ skill.id }}" name="offered_skill" class="form-control" style="min-height: 36px; font-size: 0.85rem;">
+                {% for my_s in my_offers %}
+                  <option value="{{ my_s.skill_name }}">{{ my_s.skill_name }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <input
+                id="offer-{{ skill.id }}"
+                type="text"
+                name="offered_skill"
+                class="form-control"
+                style="min-height: 36px; font-size: 0.85rem;"
+                placeholder="e.g. Python"
+                required
+              />
+            {% endif %}
+          </div>
+
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" style="font-size: 0.8rem;" for="slot-{{ skill.id }}">Proposed Time Slot</label>
+            <select id="slot-{{ skill.id }}" name="proposed_slot" class="form-control" style="min-height: 36px; font-size: 0.85rem;">
+              {% for slot in availability_slots %}
+                <option value="{{ slot }}">{{ slot }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">
+            Send Exchange Request
+          </button>
+        </form>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h2 style="font-size: 1.15rem; margin-bottom: 6px;">No Matching Skills Found</h2>
+    <p style="margin-bottom: 14px;">Try broadening your keyword or turning off the Verified-only filter.</p>
+    <a href="{{ url_for('main.marketplace') }}" class="btn btn-secondary btn-sm">Clear Filters</a>
+  </div>
+{% endif %}
+{% endblock %}

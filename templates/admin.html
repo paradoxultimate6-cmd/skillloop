@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">Admin Moderation &amp; Analytics Console</h1>
+    <p style="color: var(--text-secondary); margin: 0;">
+      Manage student accounts, moderate skill listings, resolve reports, and inspect campus activity charts.
+    </p>
+  </div>
+  <a href="{{ url_for('main.evaluation_view') }}" class="btn btn-secondary btn-sm">ML Evaluation Report</a>
+</div>
+
+<div class="grid-4" style="margin-bottom: 28px;">
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ stats.students }}</div>
+    <div class="kpi-label">Registered Students</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ stats.skills }}</div>
+    <div class="kpi-label">Total Skill Listings</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ stats.verified_skills }}</div>
+    <div class="kpi-label">Quiz-Verified Skills</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ stats.open_reports }}</div>
+    <div class="kpi-label">Open Moderation Reports</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 24px;">
+  <section class="card">{{ charts.skills_chart|safe }}</section>
+  <section class="card">{{ charts.requests_chart|safe }}</section>
+</div>
+
+<section class="card" style="margin-bottom: 28px;">
+  {{ charts.dept_chart|safe }}
+</section>
+
+<section class="card" style="margin-bottom: 28px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">User Reports &amp; Moderation Queue ({{ reports|length }})</h2>
+      <p class="card-subtitle">Review flagged profiles or skill listings and record resolution notes.</p>
+    </div>
+  </div>
+
+  {% if reports %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Reporter</th>
+            <th>Reported Peer</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rep in reports %}
+            <tr>
+              <td class="tabular-nums">#{{ rep.id }}</td>
+              <td>{{ rep.reporter.full_name }}</td>
+              <td>{{ rep.reported_user.full_name if rep.reported_user else "N/A" }}</td>
+              <td>{{ rep.reason }}</td>
+              <td>
+                <span class="status-label {{ 'status-verified' if rep.status == 'resolved' else 'status-self' }}">
+                  {{ rep.status|title }}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="{{ url_for('admin.update_report', report_id=rep.id) }}" style="display: flex; gap: 6px; align-items: center;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <select name="status" class="form-control" style="min-height: 32px; width: auto; font-size: 0.82rem;">
+                    <option value="open" {% if rep.status == 'open' %}selected{% endif %}>Open</option>
+                    <option value="resolved" {% if rep.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                    <option value="dismissed" {% if rep.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                  </select>
+                  <input type="text" name="admin_notes" value="{{ rep.admin_notes }}" placeholder="Notes" class="form-control" style="min-height: 32px; width: 120px; font-size: 0.82rem;" />
+                  <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No reports submitted yet.</div>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Recent Skill Listings ({{ skills|length }})</h2>
+        <p class="card-subtitle">Remove spam or inaccurate skill entries.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Skill</th>
+            <th>Student</th>
+            <th>Role</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sk in skills %}
+            <tr>
+              <td>
+                <strong>{{ sk.skill_name }}</strong>
+                <div style="font-size: 0.78rem; color: var(--text-muted);">{{ sk.verification_label }}</div>
+              </td>
+              <td>{{ sk.user.full_name }} ({{ sk.user.department }})</td>
+              <td>{{ sk.skill_type|title }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin.delete_skill', skill_id=sk.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Registered Accounts ({{ users|length }})</h2>
+        <p class="card-subtitle">Manage campus student profiles.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name &amp; Email</th>
+            <th>Dept</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>
+                <strong>{{ u.full_name }}</strong>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">{{ u.email }}</div>
+              </td>
+              <td>{{ u.department }}</td>
+              <td>
+                {% if not u.is_admin %}
+                  <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-ghost btn-sm">Delete</button>
+                  </form>
+                {% else %}
+                  <span class="status-label status-verified">Admin</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

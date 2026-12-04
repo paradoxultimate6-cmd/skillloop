@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} — SkillLoop Profile{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px;">
+  <a href="{{ url_for('main.dashboard') }}" style="font-size: 0.9rem;">&larr; Back to Dashboard</a>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div>
+      <h1 class="card-title" style="font-size: 1.5rem;">{{ student.full_name }}</h1>
+      <div class="meta-line">
+        <span>{{ student.department }}</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>Semester {{ student.semester }}</span>
+      </div>
+    </div>
+  </div>
+
+  <p style="color: var(--text-secondary); margin-bottom: 18px;">
+    {{ student.bio or "No bio provided yet." }}
+  </p>
+
+  <div style="padding: 14px 16px; background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm);">
+    <strong style="font-size: 0.88rem;">Contact Information:</strong>
+    {% if show_contact %}
+      <span style="margin-left: 8px;">{{ student.email }}</span>
+    {% else %}
+      <span style="margin-left: 8px; color: var(--text-muted);">
+        Hidden until an exchange request is mutually accepted.
+      </span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title" style="margin-bottom: 12px;">Skills Offered</h2>
+    {% if student.offered_skills %}
+      <ul class="skill-list">
+        {% for skill in student.offered_skills %}
+          <li class="skill-row">
+            <div>
+              <span class="skill-name">{{ skill.skill_name }}</span>
+              <span class="meta-sep">·</span>
+              <span style="font-size: 0.85rem; color: var(--text-secondary);">{{ skill.proficiency }}</span>
+            </div>
+            <span class="status-label {{ 'status-verified' if skill.is_verified else 'status-self' }}">
+              {{ skill.verification_label }}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">No offered skills listed yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title" style="margin-bottom: 12px;">Skills Wanted &amp; Availability</h2>
+    {% if student.wanted_skills %}
+      <ul class="skill-list" style="margin-bottom: 18px;">
+        {% for skill in student.wanted_skills %}
+          <li class="skill-row">
+            <span class="skill-name">{{ skill.skill_name }}</span>
+            <span class="status-label status-self">Learning Goal</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p style="color: var(--text-muted);">No wanted skills listed.</p>
+    {% endif %}
+
+    <h3 style="font-size: 0.92rem; margin-bottom: 6px;">Weekly Availability</h3>
+    <div class="meta-line">
+      {% set slots = student.get_availability() %}
+      {% if slots %}
+        {{ slots|join(' · ') }}
+      {% else %}
+        <span>No slots selected yet</span>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

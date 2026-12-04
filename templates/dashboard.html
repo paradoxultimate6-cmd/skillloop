@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">
+      Welcome back, {{ current_user.full_name }}
+    </h1>
+    <div class="meta-line">
+      <span>{{ current_user.department }}</span>
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span>Semester {{ current_user.semester }}</span>
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span>{{ availability|length }} availability slots</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+    <a href="{{ url_for('main.matches') }}" class="btn btn-teal">Find AI Matches</a>
+    <a href="{{ url_for('main.profile') }}" class="btn btn-secondary">Edit Profile</a>
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom: 28px;">
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ contribution_score }}</div>
+    <div class="kpi-label">Skill Contribution Score</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ earned_badges }}</div>
+    <div class="kpi-label">Earned Milestone Badges</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ incoming_count }}</div>
+    <div class="kpi-label">Pending Incoming Requests</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ active_sessions + completed_sessions }}</div>
+    <div class="kpi-label">Active &amp; Completed Sessions</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 32px;">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Profile Readiness</h2>
+        <p class="card-subtitle">Complete all steps for stronger ML skill matches.</p>
+      </div>
+      <span class="kpi-value tabular-nums" style="font-size: 1.25rem; color: var(--accent-teal);">
+        {{ readiness_pct }}%
+      </span>
+    </div>
+
+    <div class="progress-track" aria-label="Profile completion progress">
+      <div class="progress-fill" style="width: {{ readiness_pct }}%;"></div>
+    </div>
+
+    <ul class="skill-list">
+      {% for step in readiness_steps %}
+        <li class="skill-row">
+          <span>{{ step.label }}</span>
+          {% if step.done %}
+            <span class="status-label status-verified">Completed</span>
+          {% else %}
+            <a href="{{ url_for('main.profile') }}" class="status-label">Complete now</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-hairline);">
+      <a href="{{ url_for('main.quizzes_index') }}" class="btn btn-secondary btn-sm">Verify a Skill (Quiz)</a>
+      <a href="{{ url_for('main.network_page') }}" class="btn btn-secondary btn-sm">Explore 3-Way Loops</a>
+      <a href="{{ url_for('main.evaluation_view') }}" class="btn btn-ghost btn-sm">ML Evaluation</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Your Active Skill Summary</h2>
+        <p class="card-subtitle">Skills indexed for peer discovery and matching.</p>
+      </div>
+      <a href="{{ url_for('main.profile') }}" class="btn btn-secondary btn-sm">Manage</a>
+    </div>
+
+    {% if offered or wanted %}
+      <h3 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px;">Teaching</h3>
+      {% if offered %}
+        <ul class="skill-list" style="margin-bottom: 16px;">
+          {% for skill in offered %}
+            <li class="skill-row">
+              <div>
+                <span class="skill-name">{{ skill.skill_name }}</span>
+                <span class="meta-sep">·</span>
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">{{ skill.proficiency }}</span>
+              </div>
+              <span class="status-label {{ 'status-verified' if skill.is_verified else 'status-self' }}">
+                {{ skill.verification_label }}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px;">No offered skills added yet.</p>
+      {% endif %}
+
+      <h3 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px;">Learning</h3>
+      {% if wanted %}
+        <ul class="skill-list">
+          {% for skill in wanted %}
+            <li class="skill-row">
+              <span class="skill-name">{{ skill.skill_name }}</span>
+              <span class="status-label status-self">Target Skill</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0;">No wanted skills added yet.</p>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <p style="margin-bottom: 12px;">Add at least one skill you can teach and one you want to learn.</p>
+        <a href="{{ url_for('main.profile') }}" class="btn btn-primary btn-sm">Add Your Skills</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<section>
+  <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px;">
+    <h2 style="font-size: 1.3rem; margin-bottom: 0;">Campus Peer Directory Preview</h2>
+    <a href="{{ url_for('main.marketplace') }}" style="font-size: 0.88rem;">Browse Full Marketplace &rarr;</a>
+  </div>
+
+  {% if peer_previews %}
+    <div class="grid-3">
+      {% for peer in peer_previews %}
+        <article class="card">
+          <h3 class="card-title" style="margin-bottom: 4px;">{{ peer.full_name }}</h3>
+          <div class="meta-line" style="margin-bottom: 12px;">
+            <span>{{ peer.department }}</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>Sem {{ peer.semester }}</span>
+          </div>
+          <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 14px;">
+            {{ peer.bio or "Peer learner open to skill exchange sessions." }}
+          </p>
+          <div style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px;">
+            <strong>Teaches:</strong>
+            {% if peer.offered_skills %}
+              {{ peer.offered_skills|map(attribute='skill_name')|join(', ') }}
+            {% else %}
+              None listed
+            {% endif %}
+          </div>
+          <a href="{{ url_for('main.view_student_profile', user_id=peer.id) }}" class="btn btn-secondary btn-sm">
+            View Profile
+          </a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      No peer profiles available yet. Run <code>python seed.py</code> to populate 60 student profiles.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

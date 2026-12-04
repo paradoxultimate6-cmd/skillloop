@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Learning Sessions — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 style="font-size: 1.75rem; margin-bottom: 4px;">Learning Sessions</h1>
+  <p style="color: var(--text-secondary); margin: 0;">
+    Coordinate accepted skill swaps, mark sessions complete, and leave 1–5 star peer ratings.
+  </p>
+</div>
+
+<section class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Active Sessions ({{ active_sessions|length }})</h2>
+      <p class="card-subtitle">Mutually accepted exchanges ready to schedule and complete.</p>
+    </div>
+  </div>
+
+  {% if active_sessions %}
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      {% for sess in active_sessions %}
+        {% set peer = sess.receiver if sess.sender_id == current_user.id else sess.sender %}
+        <article style="padding-bottom: 16px; border-bottom: 1px solid var(--border-hairline);">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+            <div>
+              <h3 style="font-size: 1.05rem; margin-bottom: 4px;">
+                {{ sess.offered_skill }} &harr; {{ sess.wanted_skill }} with {{ peer.full_name }}
+              </h3>
+              <div class="meta-line">
+                <span>{{ peer.department }}</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>Slot: <strong>{{ sess.proposed_slot or "Flexible" }}</strong></span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>Contact: <strong>{{ peer.email }}</strong></span>
+              </div>
+            </div>
+
+            <form method="post" action="{{ url_for('main.complete_session', req_id=sess.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-teal btn-sm">Mark Completed</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      No active sessions right now. Accept an incoming request or propose a swap in the Marketplace.
+    </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Completed Sessions &amp; Feedback ({{ completed_sessions|length }})</h2>
+      <p class="card-subtitle">Rate completed sessions to build community trust and Skill Contribution Scores.</p>
+    </div>
+  </div>
+
+  {% if completed_sessions %}
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      {% for sess in completed_sessions %}
+        {% set peer = sess.receiver if sess.sender_id == current_user.id else sess.sender %}
+        <article style="padding-bottom: 16px; border-bottom: 1px solid var(--border-hairline);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
+            <div>
+              <strong>{{ sess.offered_skill }} &harr; {{ sess.wanted_skill }}</strong>
+              <div class="meta-line">
+                <span>Peer: {{ peer.full_name }} ({{ peer.department }})</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>Contact: {{ peer.email }}</span>
+              </div>
+            </div>
+            {% if sess.rating %}
+              <span class="status-label status-verified tabular-nums">Rated {{ sess.rating }} / 5 Stars</span>
+            {% else %}
+              <span class="status-label status-self">Awaiting Rating</span>
+            {% endif %}
+          </div>
+
+          {% if sess.rating %}
+            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0;">
+              <strong>Feedback:</strong> {{ sess.feedback or "No written comment provided." }}
+            </p>
+          {% else %}
+            <form method="post" action="{{ url_for('main.rate_session', req_id=sess.id) }}" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <select name="rating" class="form-control" style="width: auto; min-height: 36px;">
+                <option value="5">5 Stars — Excellent</option>
+                <option value="4">4 Stars — Very Helpful</option>
+                <option value="3">3 Stars — Good</option>
+                <option value="2">2 Stars — Fair</option>
+                <option value="1">1 Star — Needs Improvement</option>
+              </select>
+              <input
+                type="text"
+                name="feedback"
+                class="form-control"
+                style="flex: 1; min-width: 200px; min-height: 36px;"
+                placeholder="Optional short session feedback..."
+              />
+              <button type="submit" class="btn btn-primary btn-sm">Submit Rating</button>
+            </form>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">No completed sessions yet.</div>
+  {% endif %}
+</section>
+{% endblock %}

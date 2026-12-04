@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Progress &amp; Badges — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">My Progress &amp; Badges</h1>
+    <p style="color: var(--text-secondary); margin: 0;">
+      Track your verified skills, session ratings, milestone badges, and transparent Skill Contribution Score.
+    </p>
+  </div>
+  <a href="{{ url_for('main.quizzes_index') }}" class="btn btn-teal btn-sm">Take a Verification Quiz</a>
+</div>
+
+<div class="grid-4" style="margin-bottom: 24px;">
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ progress.contribution_score }}</div>
+    <div class="kpi-label">Skill Contribution Score</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ progress.verified_count }} / {{ progress.total_offered }}</div>
+    <div class="kpi-label">Verified Offered Skills</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ progress.completed_sessions }}</div>
+    <div class="kpi-label">Completed Sessions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value tabular-nums">{{ progress.avg_rating if progress.ratings_count else "N/A" }}</div>
+    <div class="kpi-label">Average Star Rating</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <h2 class="card-title" style="margin-bottom: 6px;">How Your Skill Contribution Score Is Calculated</h2>
+  <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 0;">
+    <code>Contribution Score = (Completed Sessions × 20) + (Average Rating × 10) + (Verified Skills × 15)</code>
+    — Transparently computed from real sessions, peer ratings, and passed starter quizzes.
+  </p>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Milestone Badges ({{ progress.earned_count }} / {{ progress.badges|length }})</h2>
+        <p class="card-subtitle">Automatically unlocked as you verify skills and complete exchanges.</p>
+      </div>
+    </div>
+
+    <ul class="skill-list">
+      {% for badge in progress.badges %}
+        <li class="skill-row">
+          <div>
+            <div class="skill-name">{{ badge.name }}</div>
+            <div style="font-size: 0.85rem; color: var(--text-secondary);">{{ badge.description }}</div>
+          </div>
+          <span class="status-label {{ 'status-verified' if badge.earned else 'status-self' }}">
+            {{ 'Earned' if badge.earned else 'Locked' }}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Skill Verification Status</h2>
+        <p class="card-subtitle">Skills stay Self-Reported until you pass a starter quiz (&ge; 4/5).</p>
+      </div>
+      <a href="{{ url_for('main.quizzes_index') }}" class="btn btn-secondary btn-sm">Verify Skills</a>
+    </div>
+
+    {% if offered_skills %}
+      <ul class="skill-list">
+        {% for skill in offered_skills %}
+          <li class="skill-row">
+            <div>
+              <div class="skill-name">{{ skill.skill_name }}</div>
+              <div class="meta-line">
+                <span>{{ skill.proficiency }}</span>
+                {% if skill.quiz_score is not none %}
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span class="tabular-nums">Quiz: {{ skill.quiz_score }}/5</span>
+                {% endif %}
+              </div>
+            </div>
+            <span class="status-label {{ 'status-verified' if skill.is_verified else 'status-self' }}">
+              {{ skill.verification_label }}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <p style="margin-bottom: 10px;">No offered skills added yet.</p>
+        <a href="{{ url_for('main.profile') }}" class="btn btn-primary btn-sm">Add Skills</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

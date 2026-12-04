@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}AI Matches — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">AI Reciprocal Matches</h1>
+    <p style="color: var(--text-secondary); margin: 0;">
+      Ranked by bidirectional TF-IDF cosine similarity, harmonic mean reciprocity, proficiency fit, and availability overlap.
+    </p>
+  </div>
+  <a href="{{ url_for('main.evaluation_view') }}" class="btn btn-secondary btn-sm">
+    View ML Evaluation &amp; Ablation
+  </a>
+</div>
+
+<section class="card" style="margin-bottom: 24px;">
+  <form method="get" action="{{ url_for('main.matches') }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+    <div style="min-width: 190px; flex: 1;">
+      <label class="form-label" for="dept-filter">Department</label>
+      <select id="dept-filter" name="department" class="form-control">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if department_filter == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="min-width: 140px;">
+      <label class="form-label" for="topk-filter">Top Results</label>
+      <select id="topk-filter" name="top_k" class="form-control">
+        {% for k in [5, 10, 15, 20] %}
+          <option value="{{ k }}" {% if top_k == k %}selected{% endif %}>Top {{ k }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="padding-bottom: 8px;">
+      <label class="checkbox-row">
+        <input type="checkbox" name="verified_only" value="1" {% if verified_only %}checked{% endif %} />
+        <span><strong>Verified skills only</strong> (exclude self-reported mentors)</span>
+      </label>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">Update Matches</button>
+    </div>
+  </form>
+</section>
+
+{% if not current_user.offered_skills or not current_user.wanted_skills %}
+  <div class="empty-state">
+    <h2 style="font-size: 1.2rem; margin-bottom: 8px;">Complete Your Skills to Unlock AI Matches</h2>
+    <p style="margin-bottom: 16px;">
+      Add at least one skill you can teach and one skill you want to learn so the ML matcher can compute reciprocal pairs.
+    </p>
+    <a href="{{ url_for('main.profile') }}" class="btn btn-primary">Go to My Profile</a>
+  </div>
+{% elif match_results %}
+  <div style="display: flex; flex-direction: column; gap: 20px;">
+    {% for item in match_results %}
+      {% set peer = item.candidate %}
+      <article class="card">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;">
+          <div style="flex: 1; min-width: 240px;">
+            <h2 class="card-title" style="font-size: 1.25rem; margin-bottom: 4px;">
+              <a href="{{ url_for('main.view_student_profile', user_id=peer.user_id) }}" style="color: var(--text-primary);">
+                {{ peer.full_name }}
+              </a>
+            </h2>
+            <div class="meta-line" style="margin-bottom: 10px;">
+              <span>{{ peer.department }}</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>Semester {{ peer.semester }}</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>{{ peer.availability|length }} slots</span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 10px;">
+              <strong>Why Matched:</strong> {{ item.explanation }}
+            </p>
+            <div class="meta-line">
+              <span><strong>Teaches:</strong> {{ peer.offers|map(attribute='name')|join(', ') }}</span>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 18px;">
+            <div class="score-ring-wrap" aria-label="Compatibility score {{ item.compatibility_pct }} percent">
+              <svg class="score-ring" width="76" height="76" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="33" fill="none" stroke="#E2E8F0" stroke-width="7"></circle>
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="33"
+                  fill="none"
+                  stroke="#0D9488"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                  stroke-dasharray="{{ (item.compatibility_pct / 100.0 * 207.35)|round(2) }} 207.35"
+                  transform="rotate(-90 40 40)"
+                ></circle>
+              </svg>
+              <div class="score-ring-text tabular-nums">{{ item.compatibility_pct|round(0)|int }}%</div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <a href="{{ url_for('main.view_student_profile', user_id=peer.user_id) }}" class="btn btn-secondary btn-sm">
+                View Profile
+              </a>
+              <a href="{{ url_for('main.marketplace', q=item.matched_i_learn[0] if item.matched_i_learn else '') }}" class="btn btn-teal btn-sm">
+                Propose Swap
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-hairline);">
+          <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px;">
+            Compatibility Score Breakdown (Weighted Total: <span class="tabular-nums">{{ item.compatibility_pct }}%</span>)
+          </div>
+          <div class="grid-4">
+            <div>
+              <div class="meta-line"><span>Reciprocal Skill</span><strong class="tabular-nums">{{ (item.reciprocal_skill_score * 100)|round(1) }}%</strong></div>
+              <div class="progress-track" style="margin: 6px 0 0;"><div class="progress-fill" style="width: {{ (item.reciprocal_skill_score * 100)|round(0) }}%;"></div></div>
+            </div>
+            <div>
+              <div class="meta-line"><span>Proficiency Fit</span><strong class="tabular-nums">{{ (item.proficiency_fit * 100)|round(1) }}%</strong></div>
+              <div class="progress-track" style="margin: 6px 0 0;"><div class="progress-fill" style="width: {{ (item.proficiency_fit * 100)|round(0) }}%; background: var(--accent-indigo);"></div></div>
+            </div>
+            <div>
+              <div class="meta-line"><span>Availability Overlap</span><strong class="tabular-nums">{{ (item.availability_overlap * 100)|round(1) }}%</strong></div>
+              <div class="progress-track" style="margin: 6px 0 0;"><div class="progress-fill" style="width: {{ (item.availability_overlap * 100)|round(0) }}%;"></div></div>
+            </div>
+            <div>
+              <div class="meta-line"><span>Dept Diversity</span><strong class="tabular-nums">{{ (item.department_diversity * 100)|round(1) }}%</strong></div>
+              <div class="progress-track" style="margin: 6px 0 0;"><div class="progress-fill" style="width: {{ (item.department_diversity * 100)|round(0) }}%; background: var(--accent-indigo);"></div></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h2 style="font-size: 1.15rem; margin-bottom: 6px;">No Reciprocal Matches Found</h2>
+    <p style="margin-bottom: 14px;">
+      {% if verified_only %}
+        No candidates currently offer a quiz-verified skill you want to learn. Try turning off the Verified-only filter or expanding your wanted skills.
+      {% else %}
+        Try adding more wanted/offered skills or clearing your department filter.
+      {% endif %}
+    </p>
+    <a href="{{ url_for('main.matches') }}" class="btn btn-secondary btn-sm">Reset Filters</a>
+  </div>
+{% endif %}
+{% endblock %}

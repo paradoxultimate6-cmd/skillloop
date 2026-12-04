@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Sign In — SkillLoop{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h1 class="card-title" style="font-size: 1.45rem;">Sign In to SkillLoop</h1>
+        <p class="card-subtitle">
+          Use your <strong>@{{ allowed_domain }}</strong> campus account.
+        </p>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.login') }}" data-loading-form novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control", placeholder="yourname@" + allowed_domain) }}
+        {% for error in form.email.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control", placeholder="Enter your password") }}
+        {% for error in form.password.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-row">
+          {{ form.remember() }}
+          <span>{{ form.remember.label.text }}</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">
+        Sign In
+      </button>
+    </form>
+
+    <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-hairline); font-size: 0.85rem; color: var(--text-secondary);">
+      <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Demo Accounts (after running seed.py)</div>
+      <div>Student: <code>aarav.sharma1@gmail.com</code> / <code>Student@123</code></div>
+      <div>Admin: <code>admin@gmail.com</code> / <code>Admin@123</code></div>
+    </div>
+
+    <p style="margin-top: 16px; margin-bottom: 0; text-align: center; font-size: 0.9rem; color: var(--text-secondary);">
+      New to SkillLoop? <a href="{{ url_for('auth.register') }}">Create an account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

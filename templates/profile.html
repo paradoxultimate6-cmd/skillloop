@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}My Profile — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 style="font-size: 1.75rem; margin-bottom: 4px;">My Profile &amp; Skills</h1>
+  <div class="meta-line">
+    <span>{{ current_user.email }}</span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>{{ current_user.department }}</span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>Semester {{ current_user.semester }}</span>
+  </div>
+</div>
+
+<div class="profile-layout">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Student Details &amp; Availability</h2>
+        <p class="card-subtitle">Keep your department, bio, and weekly time slots accurate.</p>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('main.profile') }}" data-loading-form novalidate>
+      {{ profile_form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ profile_form.full_name.label(class="form-label") }}
+        {{ profile_form.full_name(class="form-control") }}
+        {% for error in profile_form.full_name.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          {{ profile_form.department.label(class="form-label") }}
+          {{ profile_form.department(class="form-control") }}
+        </div>
+        <div class="form-group">
+          {{ profile_form.semester.label(class="form-label") }}
+          {{ profile_form.semester(class="form-control") }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ profile_form.bio.label(class="form-label") }}
+        {{ profile_form.bio(class="form-control", placeholder="Share what you enjoy building or learning...") }}
+        {% for error in profile_form.bio.errors %}
+          <div class="field-error">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Weekly Availability Slots</span>
+        {{ profile_form.availability(class="slot-grid") }}
+      </div>
+
+      <button type="submit" class="btn btn-primary">Save Profile</button>
+    </form>
+  </section>
+
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Add a Skill</h2>
+          <p class="card-subtitle">Add skills you can teach or skills you want to learn.</p>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('main.add_skill') }}" data-loading-form novalidate>
+        {{ skill_form.hidden_tag() }}
+
+        <div class="form-group">
+          {{ skill_form.skill_name.label(class="form-label") }}
+          {{ skill_form.skill_name(class="form-control", placeholder="e.g. Python, Embedded-C, AutoCAD") }}
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            {{ skill_form.skill_type.label(class="form-label") }}
+            {{ skill_form.skill_type(class="form-control") }}
+          </div>
+          <div class="form-group">
+            {{ skill_form.proficiency.label(class="form-label") }}
+            {{ skill_form.proficiency(class="form-control") }}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-teal">Add Skill</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Skills I Teach ({{ offered_skills|length }})</h2>
+          <p class="card-subtitle">New skills start as Self-Reported until quiz verification.</p>
+        </div>
+      </div>
+
+      {% if offered_skills %}
+        <ul class="skill-list">
+          {% for skill in offered_skills %}
+            <li class="skill-row">
+              <div>
+                <div class="skill-name">{{ skill.skill_name }}</div>
+                <div class="meta-line">
+                  <span>{{ skill.proficiency }}</span>
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span class="status-label {{ 'status-verified' if skill.is_verified else 'status-self' }}">
+                    {{ skill.verification_label }}
+                  </span>
+                </div>
+              </div>
+              <form method="post" action="{{ url_for('main.delete_skill', skill_id=skill.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">No teaching skills added yet.</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Skills I Want to Learn ({{ wanted_skills|length }})</h2>
+          <p class="card-subtitle">Used by the ML engine to find mentors for you.</p>
+        </div>
+      </div>
+
+      {% if wanted_skills %}
+        <ul class="skill-list">
+          {% for skill in wanted_skills %}
+            <li class="skill-row">
+              <span class="skill-name">{{ skill.skill_name }}</span>
+              <form method="post" action="{{ url_for('main.delete_skill', skill_id=skill.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">No learning goals added yet.</div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="card" style="margin-top: 32px; border-color: #FECACA;">
+  <div class="card-header" style="border-bottom-color: #FEE2E2;">
+    <div>
+      <h2 class="card-title" style="color: var(--state-danger);">Delete My Account &amp; Data</h2>
+      <p class="card-subtitle">
+        Permanently erase your profile, listed skills, exchange requests, and reports. This cannot be undone.
+      </p>
+    </div>
+    <button type="button" class="btn btn-danger" data-open-delete-modal>
+      Delete My Account &amp; Data
+    </button>
+  </div>
+  <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0;">
+    SkillLoop respects student data ownership. Deleting your account immediately signs you out and removes all database records linked to your user ID.
+  </p>
+</section>
+
+<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" data-delete-modal>
+  <div class="modal-dialog">
+    <h2 id="delete-modal-title" style="font-size: 1.2rem; color: var(--state-danger); margin-bottom: 8px;">
+      Confirm Permanent Account Deletion
+    </h2>
+    <p style="font-size: 0.92rem; color: var(--text-secondary);">
+      Are you sure you want to permanently delete your SkillLoop account and all associated skills, requests, and session history?
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" data-close-delete-modal>Cancel</button>
+      <form method="post" action="{{ url_for('auth.delete_account') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-danger">Yes, Delete Everything</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

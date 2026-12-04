@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Skill Network &amp; 3-Way Cycles — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 style="font-size: 1.75rem; margin-bottom: 4px;">Skill Connection Network &amp; 3-Way Barter Loops</h1>
+  <p style="color: var(--text-secondary); margin: 0;">
+    Explore strong peer connections color-coded by department and discover 3-way circular swaps (A &rarr; B &rarr; C &rarr; A) when direct 1-to-1 matches aren't available.
+  </p>
+</div>
+
+<section class="card" style="margin-bottom: 24px;">
+  <form method="get" action="{{ url_for('main.network_page') }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+    <div style="min-width: 200px; flex: 1;">
+      <label class="form-label" for="net-dept">Filter Network by Department</label>
+      <select id="net-dept" name="department" class="form-control">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if department_filter == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="padding-bottom: 8px;">
+      <label class="checkbox-row">
+        <input type="checkbox" name="verified_only" value="1" {% if verified_only %}checked{% endif %} />
+        <span><strong>Verified skills only</strong></span>
+      </label>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">Update Graph</button>
+    </div>
+  </form>
+</section>
+
+<section class="card" style="margin-bottom: 28px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Interactive Peer Match Graph</h2>
+      <p class="card-subtitle">Hover any node to inspect department, offered skills, and connection count.</p>
+    </div>
+    <div class="meta-line tabular-nums">
+      <span><strong>{{ network_data.node_count }}</strong> students</span>
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span><strong>{{ network_data.edge_count }}</strong> strong reciprocal edges</span>
+    </div>
+  </div>
+  <div>{{ network_data.chart_div|safe }}</div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Recommended 3-Way Exchange Cycles (A &rarr; B &rarr; C &rarr; A)</h2>
+      <p class="card-subtitle">
+        Detected via bounded NetworkX directed cycle search when each student teaches the next student in the ring.
+      </p>
+    </div>
+  </div>
+
+  {% if cycles %}
+    <div class="grid-2">
+      {% for cycle in cycles %}
+        <article style="padding: 16px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); background: var(--bg-canvas);">
+          <div class="meta-line" style="margin-bottom: 8px;">
+            <span class="status-label status-verified">3-Way Circular Loop</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>{{ cycle.students|map(attribute='department')|join(' → ') }}</span>
+          </div>
+          <p style="font-size: 0.92rem; color: var(--text-primary); margin-bottom: 10px;">
+            {{ cycle.summary }}
+          </p>
+          <div class="meta-line">
+            <span>{{ cycle.transfers|join(' → ') }}</span>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      No 3-way barter cycles matched the current filter. Try expanding skills or disabling Verified-only.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

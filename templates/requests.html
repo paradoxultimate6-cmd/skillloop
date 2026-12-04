@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Exchange Requests — SkillLoop{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 4px;">Exchange Requests</h1>
+    <p style="color: var(--text-secondary); margin: 0;">
+      Review incoming swap proposals and track sent requests. Contact emails unlock only after mutual acceptance.
+    </p>
+  </div>
+  <a href="{{ url_for('main.sessions_page') }}" class="btn btn-secondary btn-sm">Go to Sessions</a>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Incoming Requests ({{ incoming|length }})</h2>
+        <p class="card-subtitle">Peers who want to learn a skill from you.</p>
+      </div>
+    </div>
+
+    {% if incoming %}
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {% for req in incoming %}
+          <article style="padding-bottom: 16px; border-bottom: 1px solid var(--border-hairline);">
+            <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px;">
+              <strong>{{ req.sender.full_name }}</strong>
+              <span class="status-label {{ 'status-verified' if req.status in ['accepted', 'completed'] else 'status-self' }}">
+                {{ req.status|title }}
+              </span>
+            </div>
+
+            <div class="meta-line" style="margin-bottom: 8px;">
+              <span>{{ req.sender.department }}</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>Offers: <strong>{{ req.offered_skill }}</strong></span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>Wants: <strong>{{ req.wanted_skill }}</strong></span>
+            </div>
+
+            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 8px;">
+              {{ req.message or "Proposed a skill exchange session." }}
+            </p>
+
+            <div style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 10px;">
+              <strong>Slot:</strong> {{ req.proposed_slot or "Flexible" }}
+              {% if req.status in ['accepted', 'completed'] %}
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <strong>Contact:</strong> {{ req.sender.email }}
+              {% else %}
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span style="color: var(--text-muted);">Email hidden until accepted</span>
+              {% endif %}
+            </div>
+
+            {% if req.status == 'pending' %}
+              <form method="post" action="{{ url_for('main.respond_request', req_id=req.id) }}" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <select name="proposed_slot" class="form-control" style="width: auto; min-height: 34px; font-size: 0.84rem;">
+                  {% for slot in availability_slots %}
+                    <option value="{{ slot }}" {% if req.proposed_slot == slot %}selected{% endif %}>{{ slot }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" name="action" value="accept" class="btn btn-teal btn-sm">Accept</button>
+                <button type="submit" name="action" value="reject" class="btn btn-secondary btn-sm">Decline</button>
+              </form>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">No incoming exchange requests yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Outgoing Requests ({{ outgoing|length }})</h2>
+        <p class="card-subtitle">Requests you sent to other students.</p>
+      </div>
+    </div>
+
+    {% if outgoing %}
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {% for req in outgoing %}
+          <article style="padding-bottom: 16px; border-bottom: 1px solid var(--border-hairline);">
+            <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px;">
+              <strong>{{ req.receiver.full_name }}</strong>
+              <span class="status-label {{ 'status-verified' if req.status in ['accepted', 'completed'] else 'status-self' }}">
+                {{ req.status|title }}
+              </span>
+            </div>
+
+            <div class="meta-line" style="margin-bottom: 8px;">
+              <span>{{ req.receiver.department }}</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>You offer: <strong>{{ req.offered_skill }}</strong></span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>You learn: <strong>{{ req.wanted_skill }}</strong></span>
+            </div>
+
+            <div style="font-size: 0.84rem; color: var(--text-secondary);">
+              <strong>Scheduled Slot:</strong> {{ req.proposed_slot or "Flexible" }}
+              {% if req.status in ['accepted', 'completed'] %}
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <strong>Contact:</strong> {{ req.receiver.email }}
+              {% else %}
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span style="color: var(--text-muted);">Email hidden until accepted</span>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p style="margin-bottom: 12px;">You haven't sent any swap requests yet.</p>
+        <a href="{{ url_for('main.marketplace') }}" class="btn btn-primary btn-sm">Browse Marketplace</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
